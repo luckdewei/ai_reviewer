@@ -14,13 +14,190 @@ AI 驱动的前端代码审核 CLI。扫描 React/Vue/Svelte/TypeScript/CSS 代�
 
 ## 安装
 
+本节用于**在本机安装 aireview CLI**（只需做一次）。安装完成后，可在任意前端项目的终端里像运行 `claude` 一样使用 `aireview` 命令。
+
 ```bash
+git clone https://github.com/luckdewei/ai_reviewer.git
+cd ai_reviewer
 npm install
 npm run build
-npm link   # 可选：全局安装 aireview 命令
+npm link   # 全局注册 aireview 命令
 ```
 
-## 快速开始
+验证安装：
+
+```bash
+aireview --help
+```
+
+## 在现有项目中使用
+
+`aireview` 是终端 CLI 工具，**不需要把本仓库代码拷进你的项目**。进入任意前端项目目录，在终端执行命令即可。
+
+### 与 Claude Code 的区别
+
+| | Claude Code | aireview |
+|---|---|---|
+| 定位 | 交互式 AI 编程助手 | 专注**代码审核**的 CLI |
+| 能力 | 改代码、跑命令、多轮对话 | 扫描代码 / Git diff，输出结构化审核报告 |
+| 典型命令 | `claude` | `aireview .` 或 `aireview --diff` |
+
+两者可以配合使用：开发时用 Claude Code / Cursor 写代码，提交前用 `aireview --diff` 做审核。
+
+### 第一步：在项目里初始化配置
+
+```bash
+cd /path/to/your-frontend-project   # 进入你的 React/Vue 等项目
+
+aireview init                         # 生成 aireview.config.ts 和 .env.example
+cp .env.example .env                  # 复制环境变量模板
+```
+
+编辑 `.env`，填入 API Key（二选一）：
+
+```bash
+# OpenAI 兼容 API（默认模式）
+OPENAI_API_KEY=sk-...
+# OPENAI_BASE_URL=https://api.deepseek.com   # 使用 DeepSeek 等时取消注释
+
+# 或使用 Cursor Agent
+# CURSOR_API_KEY=cursor_...
+```
+
+> 请将 `.env` 加入目标项目的 `.gitignore`，不要提交到仓库。可将 `.env.example` 提交供团队参考。
+
+按需调整 `aireview.config.ts`（可选）：
+
+```typescript
+export default {
+  provider: "openai", // 或 "cursor"
+  exclude: [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/*.test.*",    // 按项目需要增减
+  ],
+  review: {
+    language: "zh",
+    maxFileSizeKB: 100,
+  },
+};
+```
+
+### 第二步：在项目终端运行审核
+
+与 Claude Code 一样，**在项目根目录打开终端**执行：
+
+```bash
+# 审核整个项目（首次或大范围检查）
+aireview .
+
+# 只审核本次未提交的改动（日常推荐，省 token）
+aireview --diff
+
+# 只审核某个文件
+aireview src/components/Button.tsx
+
+# 审核已暂存变更（适合 commit 前）
+aireview --staged
+
+# 使用 Cursor Agent 深度审核
+aireview . --provider cursor
+
+# 导出 Markdown 报告给团队 review
+aireview --diff --format markdown --output review.md
+```
+
+### 第三步：接入项目工作流（推荐）
+
+在目标项目的 `package.json` 中添加脚本：
+
+```json
+{
+  "scripts": {
+    "review": "aireview .",
+    "review:diff": "aireview --diff",
+    "review:staged": "aireview --staged --fail-on error"
+  }
+}
+```
+
+日常使用：
+
+```bash
+npm run review:diff        # 审改变更
+npm run review:staged      # 提交前检查，有 error 时退出码为 1
+```
+
+#### Git pre-commit 钩子（husky）
+
+```bash
+# 在目标项目中安装 husky
+npm install -D husky
+npx husky init
+```
+
+创建 `.husky/pre-commit`：
+
+```bash
+#!/bin/sh
+aireview --staged --fail-on error
+```
+
+提交时自动审核暂存区的前端代码，发现 error 级问题会阻止提交。
+
+#### CI 集成（GitHub Actions 示例）
+
+在目标项目的 `.github/workflows/review.yml`：
+
+```yaml
+name: AI Code Review
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # 需要完整历史以对比 base 分支
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install aireview
+        run: |
+          git clone https://github.com/luckdewei/ai_reviewer.git /tmp/aireview
+          cd /tmp/aireview && npm ci && npm run build && npm link
+
+      - name: Review changed frontend files
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD \
+            | grep -E '\.(tsx?|jsx?|vue|svelte|css|scss)$' || true)
+          if [ -n "$FILES" ]; then
+            echo "$FILES" | xargs aireview --fail-on error
+          else
+            echo "No frontend files changed."
+          fi
+```
+
+在 GitHub 仓库 Settings → Secrets 中配置 `OPENAI_API_KEY`（或 `CURSOR_API_KEY` 并加 `--provider cursor`）。
+
+### 使用建议
+
+1. **日常开发优先用 `--diff`**，只审改动文件，速度快、成本低。
+2. **整仓审核**（`aireview .`）适合发版前或新项目首次接入时使用。
+3. **团队共享配置**：将 `aireview.config.ts` 提交到项目仓库，`.env` 由各自本地配置。
+4. **与 ESLint 配合**：在配置中开启 `eslint.enabled: true`，可将 ESLint 结果作为 AI 审核的参考上下文。
+
+## 快速开始（本仓库开发）
+
+若你在 **ai_reviewer 仓库本身**进行开发调试，使用以下命令：
 
 ```bash
 # 1. 生成配置文件
@@ -28,18 +205,14 @@ node dist/cli.js init
 
 # 2. 设置 API Key
 cp .env.example .env
-# 编辑 .env，填入 OPENAI_API_KEY
 
-# 3. 审核项目
+# 3. 审核
 node dist/cli.js .
 
 # 4. 仅审核 Git 变更
 node dist/cli.js --diff
 
-# 5. 审核已暂存变更（适合 pre-commit）
-node dist/cli.js --staged --fail-on error
-
-# 6. 使用 Cursor Agent 审核（本地）
+# 5. 使用 Cursor Agent
 node dist/cli.js . --provider cursor
 ```
 
