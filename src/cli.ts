@@ -20,9 +20,10 @@ program
 program
   .argument("[paths...]", "要审核的文件或目录")
   .option("-c, --config <path>", "配置文件路径")
+  .option("-p, --provider <provider>", "审核引擎：openai 或 cursor")
   .option("--diff", "审核未暂存的 Git 变更")
   .option("--staged", "审核已暂存的 Git 变更")
-  .option("-m, --model <model>", "LLM 模型名称")
+  .option("-m, --model <model>", "模型名称（OpenAI 或 Cursor）")
   .option("-f, --format <format>", "输出格式：terminal、json、markdown")
   .option("-o, --output <path>", "将报告写入文件")
   .option("--fail-on <level>", "发现问题时以退出码 1 结束：none、warning、error")
@@ -31,6 +32,7 @@ program
       paths: string[],
       options: {
         config?: string;
+        provider?: "openai" | "cursor";
         diff?: boolean;
         staged?: boolean;
         model?: string;
@@ -44,6 +46,7 @@ program
         diff: options.diff,
         staged: options.staged,
         configPath: options.config,
+        provider: options.provider,
         model: options.model,
         format: options.format,
         output: options.output,

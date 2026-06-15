@@ -1,14 +1,23 @@
 export default {
-  // 要审核的文件匹配模式
+  // 审核引擎：openai（OpenAI 兼容 API）| cursor（Cursor Agent SDK）
+  provider: "openai",
   include: ["**/*.{ts,tsx,js,jsx,vue,svelte,css,scss}"],
-  // 排除的文件/目录
   exclude: ["**/dist/**", "**/node_modules/**", "**/*.test.*", "**/*.spec.*"],
   llm: {
     apiKey: process.env.OPENAI_API_KEY ?? "",
-    baseURL: process.env.OPENAI_BASE_URL, // 可选，兼容 DeepSeek 等
+    baseURL: process.env.OPENAI_BASE_URL,
     model: "gpt-4o-mini",
     maxTokens: 4096,
     temperature: 0.2,
+  },
+  cursor: {
+    apiKey: process.env.CURSOR_API_KEY ?? "",
+    model: "composer-2.5",
+    runtime: "local", // local | cloud
+    // repository: "https://github.com/org/repo", // 云端模式必填
+    autoCreatePR: false,
+    skipReviewerRequest: true,
+    mode: "agent",
   },
   review: {
     categories: [
@@ -19,16 +28,16 @@ export default {
       "best-practice",
       "typescript",
     ],
-    language: "zh", // 审核报告语言
-    maxFileSizeKB: 100, // 单文件大小上限
-    chunkSizeTokens: 6000, // 分块 token 阈值
-    concurrency: 3, // 并发请求数
+    language: "zh",
+    maxFileSizeKB: 100,
+    chunkSizeTokens: 6000,
+    concurrency: 3,
   },
   output: {
-    format: "terminal", // terminal | json | markdown
-    failOn: "error", // CI 退出策略：none | warning | error
+    format: "terminal",
+    failOn: "error",
   },
   eslint: {
-    enabled: false, // 是否注入 ESLint 结果作为上下文
+    enabled: false,
   },
 };

@@ -4,6 +4,7 @@ import type { AppConfig } from "../src/config/schema.js";
 import type { CodeChunk } from "../src/types/review.js";
 
 const baseConfig: AppConfig = {
+  provider: "openai",
   include: ["**/*.tsx"],
   exclude: [],
   llm: {
@@ -11,6 +12,14 @@ const baseConfig: AppConfig = {
     model: "gpt-4o-mini",
     maxTokens: 4096,
     temperature: 0.2,
+  },
+  cursor: {
+    apiKey: "",
+    model: "composer-2.5",
+    runtime: "local",
+    autoCreatePR: false,
+    skipReviewerRequest: true,
+    mode: "agent",
   },
   review: {
     categories: ["accessibility", "performance", "security", "maintainability", "best-practice", "typescript"],

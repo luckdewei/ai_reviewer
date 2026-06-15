@@ -1,5 +1,5 @@
 import type { ReviewIssue, ReviewReport, Severity } from "../types/review.js";
-import type { ChunkReviewResult } from "../reviewer/llm-client.js";
+import type { ChunkReviewResult } from "../reviewer/types.js";
 
 const SEVERITY_ORDER: Record<Severity, number> = {
   error: 0,

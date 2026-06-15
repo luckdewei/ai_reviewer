@@ -1,7 +1,7 @@
 import { cosmiconfig } from "cosmiconfig";
 import { config as loadDotenv } from "dotenv";
 import path from "node:path";
-import { configSchema, type AppConfig } from "./schema.js";
+import { configSchema, type AppConfig, type Provider } from "./schema.js";
 
 const MODULE_NAME = "aireview";
 
@@ -11,6 +11,7 @@ export interface LoadConfigOptions {
 }
 
 export interface CliOverrides {
+  provider?: Provider;
   model?: string;
   format?: AppConfig["output"]["format"];
   failOn?: AppConfig["output"]["failOn"];
@@ -18,8 +19,14 @@ export interface CliOverrides {
 
 function applyEnvDefaults(raw: Record<string, unknown>): Record<string, unknown> {
   const llm = (raw.llm as Record<string, unknown> | undefined) ?? {};
+  const cursor = (raw.cursor as Record<string, unknown> | undefined) ?? {};
+
   return {
     ...raw,
+    provider:
+      (raw.provider as Provider | undefined) ||
+      (process.env.AIREVIEW_PROVIDER as Provider | undefined) ||
+      "openai",
     llm: {
       ...llm,
       apiKey:
@@ -35,6 +42,25 @@ function applyEnvDefaults(raw: Record<string, unknown>): Record<string, unknown>
         (llm.model as string | undefined) ||
         process.env.AIREVIEW_MODEL ||
         "gpt-4o-mini",
+    },
+    cursor: {
+      ...cursor,
+      apiKey:
+        (cursor.apiKey as string | undefined) ||
+        process.env.CURSOR_API_KEY ||
+        process.env.AIREVIEW_CURSOR_API_KEY ||
+        "",
+      model:
+        (cursor.model as string | undefined) ||
+        process.env.AIREVIEW_CURSOR_MODEL ||
+        "composer-2.5",
+      runtime:
+        (cursor.runtime as "local" | "cloud" | undefined) ||
+        (process.env.AIREVIEW_CURSOR_RUNTIME as "local" | "cloud" | undefined) ||
+        "local",
+      repository:
+        (cursor.repository as string | undefined) ||
+        process.env.AIREVIEW_CURSOR_REPOSITORY,
     },
   };
 }
@@ -79,8 +105,15 @@ export async function loadConfig(
 
   const withEnv = applyEnvDefaults(raw);
 
+  if (overrides.provider) {
+    withEnv.provider = overrides.provider;
+  }
   if (overrides.model) {
-    withEnv.llm = { ...(withEnv.llm as object), model: overrides.model };
+    if (withEnv.provider === "cursor") {
+      withEnv.cursor = { ...(withEnv.cursor as object), model: overrides.model };
+    } else {
+      withEnv.llm = { ...(withEnv.llm as object), model: overrides.model };
+    }
   }
   if (overrides.format || overrides.failOn) {
     withEnv.output = {

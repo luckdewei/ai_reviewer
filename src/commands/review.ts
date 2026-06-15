@@ -12,7 +12,7 @@ import { aggregateResults, shouldFail } from "../report/aggregator.js";
 import { formatJson } from "../report/formatters/json.js";
 import { formatMarkdown } from "../report/formatters/markdown.js";
 import { formatTerminal } from "../report/formatters/terminal.js";
-import { LlmReviewer } from "../reviewer/llm-client.js";
+import { createReviewer, getReviewerModelName } from "../reviewer/factory.js";
 import type { CodeChunk } from "../types/review.js";
 
 export interface ReviewOptions {
@@ -20,11 +20,20 @@ export interface ReviewOptions {
   diff?: boolean;
   staged?: boolean;
   configPath?: string;
+  provider?: AppConfig["provider"];
   model?: string;
   format?: AppConfig["output"]["format"];
   failOn?: AppConfig["output"]["failOn"];
   output?: string;
   cwd?: string;
+}
+
+function getConcurrency(config: AppConfig): number {
+  // Cursor 本地 Agent 并发运行可能导致冲突，默认串行
+  if (config.provider === "cursor" && config.cursor.runtime === "local") {
+    return 1;
+  }
+  return config.review.concurrency;
 }
 
 export async function runReview(options: ReviewOptions = {}): Promise<number> {
@@ -34,13 +43,21 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
   const config = await loadConfig(
     { configPath: options.configPath, cwd },
     {
+      provider: options.provider,
       model: options.model,
       format: options.format,
       failOn: options.failOn,
     },
   );
 
-  if (!config.llm.apiKey) {
+  if (config.provider === "cursor") {
+    if (!config.cursor.apiKey) {
+      console.error(
+        chalk.red("错误：未配置 CURSOR_API_KEY。请运行 `aireview init` 并在 .env 中设置。"),
+      );
+      return 1;
+    }
+  } else if (!config.llm.apiKey) {
     console.error(
       chalk.red("错误：未配置 API Key。请运行 `aireview init` 并设置 OPENAI_API_KEY。"),
     );
@@ -70,13 +87,14 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
 
   chunks = chunkAll(chunks, config);
 
+  const providerLabel = config.provider === "cursor" ? "Cursor Agent" : "LLM";
   const fileCount = new Set(chunks.map((c) => c.file)).size;
   console.log(
-    chalk.cyan(`正在审核 ${fileCount} 个文件中的 ${chunks.length} 个代码块...`),
+    chalk.cyan(`[${providerLabel}] 正在审核 ${fileCount} 个文件中的 ${chunks.length} 个代码块...`),
   );
 
-  const reviewer = new LlmReviewer(config);
-  const limit = pLimit(config.review.concurrency);
+  const reviewer = createReviewer(config, cwd);
+  const limit = pLimit(getConcurrency(config));
 
   const results = await Promise.all(
     chunks.map((chunk) =>
@@ -99,7 +117,7 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
   );
 
   const durationMs = Date.now() - startTime;
-  const report = aggregateResults(results, config.llm.model, durationMs);
+  const report = aggregateResults(results, getReviewerModelName(config), durationMs);
 
   const format = options.format ?? config.output.format;
   let output: string;

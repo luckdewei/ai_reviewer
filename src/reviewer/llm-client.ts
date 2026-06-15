@@ -1,27 +1,19 @@
 import OpenAI from "openai";
 import type { AppConfig } from "../config/schema.js";
 import type { CodeChunk } from "../types/review.js";
-import type { ReviewIssue } from "../types/review.js";
 import { parseReviewResponse } from "./parser.js";
 import {
   buildSystemPrompt,
   buildUserPrompt,
   getRetryPrompt,
 } from "./prompts.js";
-
-export interface ChunkReviewResult {
-  file: string;
-  summary: string;
-  score?: number;
-  issues: ReviewIssue[];
-  parseError?: string;
-}
+import type { ChunkReviewResult, ChunkReviewer } from "./types.js";
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export class LlmReviewer {
+export class LlmReviewer implements ChunkReviewer {
   private client: OpenAI;
   private config: AppConfig;
 
@@ -32,6 +24,10 @@ export class LlmReviewer {
       baseURL: config.llm.baseURL,
       maxRetries: 0,
     });
+  }
+
+  getModelName(): string {
+    return this.config.llm.model;
   }
 
   async reviewChunk(

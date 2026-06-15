@@ -13,12 +13,18 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": ["ai", "code-review", "frontend", "cli"],
+  "keywords": [
+    "ai",
+    "code-review",
+    "frontend",
+    "cli"
+  ],
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@cursor/sdk": "^1.0.18",
     "chalk": "^5.4.1",
     "cli-table3": "^0.6.5",
     "commander": "^13.1.0",

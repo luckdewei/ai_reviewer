@@ -6,6 +6,7 @@ AI 驱动的前端代码审核 CLI。扫描 React/Vue/Svelte/TypeScript/CSS 代�
 
 - 审核目录、指定文件或 Git 变更（`--diff` / `--staged`）
 - 支持 OpenAI 兼容 API（GPT、DeepSeek、通义千问等）
+- 支持 **Cursor Agent SDK**（本地或云端 Agent 审核）
 - 结构化问题输出：严重程度、分类、行号、修复建议
 - 多种输出格式：终端、JSON、Markdown
 - CI 友好：`--fail-on` 退出码控制
@@ -37,7 +38,56 @@ node dist/cli.js --diff
 
 # 5. 审核已暂存变更（适合 pre-commit）
 node dist/cli.js --staged --fail-on error
+
+# 6. 使用 Cursor Agent 审核（本地）
+node dist/cli.js . --provider cursor
 ```
+
+## 审核引擎
+
+### OpenAI 兼容 API（默认）
+
+```bash
+aireview .                           # 使用配置中的 openai provider
+aireview . --model deepseek-chat     # 指定模型
+```
+
+### Cursor Agent
+
+通过 [@cursor/sdk](https://cursor.com/docs/sdk/typescript) 调用 Cursor Agent 进行深度代码审核。
+
+```bash
+# 本地 Agent（在项目目录运行，需 CURSOR_API_KEY）
+aireview . --provider cursor
+
+# 指定 Cursor 模型
+aireview . --provider cursor --model composer-2.5
+
+# 云端 Agent（需在配置中设置 repository）
+aireview . --provider cursor --config aireview.config.ts
+```
+
+配置示例：
+
+```typescript
+export default {
+  provider: "cursor",
+  cursor: {
+    apiKey: process.env.CURSOR_API_KEY,
+    model: "composer-2.5",
+    runtime: "local", // local | cloud
+    // 云端模式：
+    // runtime: "cloud",
+    // repository: "https://github.com/org/repo",
+    // startingRef: "main",
+    mode: "agent",
+  },
+};
+```
+
+获取 API Key：[Cursor Dashboard → Integrations](https://cursor.com/dashboard/integrations)
+
+> 注意：Cursor 本地 Agent 默认串行审核（避免并发冲突），云端模式可配置更高并发。
 
 ## 使用方式
 
@@ -70,12 +120,18 @@ aireview --staged --fail-on error
 
 ```typescript
 export default {
+  provider: "openai", // openai | cursor
   include: ["**/*.{ts,tsx,js,jsx,vue,svelte,css,scss}"],
   exclude: ["**/dist/**", "**/node_modules/**"],
   llm: {
     apiKey: process.env.OPENAI_API_KEY,
     baseURL: process.env.OPENAI_BASE_URL, // 例如 https://api.deepseek.com
     model: "gpt-4o-mini",
+  },
+  cursor: {
+    apiKey: process.env.CURSOR_API_KEY,
+    model: "composer-2.5",
+    runtime: "local", // local | cloud
   },
   review: {
     language: "zh",        // 报告语言：zh | en
@@ -96,8 +152,12 @@ export default {
 
 | 变量 | 说明 |
 |------|------|
-| `OPENAI_API_KEY` | LLM 服务商 API Key |
+| `OPENAI_API_KEY` | LLM 服务商 API Key（openai 模式） |
 | `OPENAI_BASE_URL` | 自定义 API 地址（DeepSeek 等） |
+| `CURSOR_API_KEY` | Cursor Agent API Key（cursor 模式） |
+| `AIREVIEW_PROVIDER` | 覆盖审核引擎：`openai` 或 `cursor` |
+| `AIREVIEW_CURSOR_MODEL` | 覆盖 Cursor 模型 |
+| `AIREVIEW_CURSOR_REPOSITORY` | 云端模式仓库 URL |
 | `AIREVIEW_API_KEY` | 备用 API Key 环境变量 |
 | `AIREVIEW_BASE_URL` | 备用 API 地址环境变量 |
 | `AIREVIEW_MODEL` | 覆盖默认模型 |
