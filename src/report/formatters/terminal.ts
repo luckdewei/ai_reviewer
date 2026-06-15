@@ -9,46 +9,46 @@ const SEVERITY_COLORS: Record<Severity, (text: string) => string> = {
 };
 
 const SEVERITY_LABELS: Record<Severity, string> = {
-  error: "ERROR",
-  warning: "WARN ",
-  info: "INFO ",
+  error: "错误",
+  warning: "警告",
+  info: "提示",
 };
 
 export function formatTerminal(report: ReviewReport): string {
   const lines: string[] = [];
 
   lines.push("");
-  lines.push(chalk.bold.cyan("AI Frontend Code Review"));
+  lines.push(chalk.bold.cyan("AI 前端代码审核报告"));
   lines.push(chalk.gray("─".repeat(50)));
-  lines.push(`Model: ${report.model}`);
-  lines.push(`Files reviewed: ${report.reviewedFiles.length}`);
-  lines.push(`Duration: ${(report.durationMs / 1000).toFixed(1)}s`);
+  lines.push(`模型：${report.model}`);
+  lines.push(`已审核文件：${report.reviewedFiles.length} 个`);
+  lines.push(`耗时：${(report.durationMs / 1000).toFixed(1)} 秒`);
   if (report.score !== undefined) {
-    lines.push(`Score: ${report.score}/100`);
+    lines.push(`评分：${report.score}/100`);
   }
   lines.push("");
-  lines.push(chalk.bold("Summary:"));
+  lines.push(chalk.bold("总结："));
   lines.push(report.summary);
   lines.push("");
 
   const counts = countBySeverity(report);
   lines.push(
-    `Issues: ${chalk.red(String(counts.error))} errors, ${chalk.yellow(String(counts.warning))} warnings, ${chalk.blue(String(counts.info))} info`,
+    `问题统计：${chalk.red(String(counts.error))} 个错误，${chalk.yellow(String(counts.warning))} 个警告，${chalk.blue(String(counts.info))} 个提示`,
   );
   lines.push("");
 
   if (report.issues.length === 0) {
-    lines.push(chalk.green("No issues found."));
+    lines.push(chalk.green("未发现问题。"));
     return lines.join("\n");
   }
 
   const table = new Table({
     head: [
-      chalk.bold("Severity"),
-      chalk.bold("File"),
-      chalk.bold("Line"),
-      chalk.bold("Category"),
-      chalk.bold("Title"),
+      chalk.bold("严重程度"),
+      chalk.bold("文件"),
+      chalk.bold("行号"),
+      chalk.bold("分类"),
+      chalk.bold("标题"),
     ],
     colWidths: [10, 30, 8, 18, 40],
     wordWrap: true,
@@ -74,7 +74,7 @@ export function formatTerminal(report: ReviewReport): string {
     lines.push(color(`${SEVERITY_LABELS[issue.severity]} ${location} [${issue.category}]`));
     lines.push(`  ${issue.title}`);
     lines.push(chalk.gray(`  ${issue.description}`));
-    lines.push(chalk.green(`  Suggestion: ${issue.suggestion}`));
+    lines.push(chalk.green(`  建议：${issue.suggestion}`));
     if (issue.codeSnippet) {
       lines.push(chalk.dim(`  ${issue.codeSnippet}`));
     }

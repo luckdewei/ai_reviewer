@@ -1,7 +1,7 @@
 {
   "name": "aireview",
   "version": "0.1.0",
-  "description": "AI-powered frontend code review CLI",
+  "description": "AI 驱动的前端代码审核 CLI 工具",
   "type": "module",
   "bin": {
     "aireview": "./dist/cli.js"

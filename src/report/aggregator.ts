@@ -30,7 +30,7 @@ export function aggregateResults(
       ? summaries[0]
       : summaries.length > 1
         ? summaries.join(" ")
-        : "No issues found.";
+        : "未发现问题。";
 
   const scores = results.map((r) => r.score).filter((s): s is number => s !== undefined);
   const score =

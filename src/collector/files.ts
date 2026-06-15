@@ -30,7 +30,7 @@ async function loadGitignore(cwd: string): Promise<ignore.Ignore> {
     const content = await fs.readFile(gitignorePath, "utf-8");
     ig.add(content);
   } catch {
-    // no .gitignore
+    // 无 .gitignore 文件
   }
 
   return ig;
@@ -63,7 +63,7 @@ export async function collectFiles(
         continue;
       }
     } catch {
-      // treat as glob pattern
+      // 作为 glob 模式处理
     }
 
     const globPatterns = config.include.map((inc) =>
@@ -99,7 +99,7 @@ export async function collectFiles(
     const stat = await fs.stat(absolutePath);
     if (stat.size > maxBytes) {
       console.warn(
-        `Skipping ${path.relative(cwd, absolutePath)}: exceeds ${config.review.maxFileSizeKB}KB limit`,
+        `跳过 ${path.relative(cwd, absolutePath)}：超过 ${config.review.maxFileSizeKB}KB 限制`,
       );
       continue;
     }

@@ -12,7 +12,7 @@ export const issueCategorySchema = z.enum([
 ]);
 
 export const llmConfigSchema = z.object({
-  apiKey: z.string().min(1, "API key is required"),
+  apiKey: z.string().min(1, "必须提供 API Key"),
   baseURL: z.string().url().optional(),
   model: z.string().default("gpt-4o-mini"),
   maxTokens: z.number().int().positive().default(4096),
@@ -63,11 +63,13 @@ export type ReviewConfig = z.infer<typeof reviewConfigSchema>;
 export type OutputConfig = z.infer<typeof outputConfigSchema>;
 
 export const defaultConfigTemplate = `export default {
+  // 要审核的文件匹配模式
   include: ["**/*.{ts,tsx,js,jsx,vue,svelte,css,scss}"],
+  // 排除的文件/目录
   exclude: ["**/dist/**", "**/node_modules/**", "**/*.test.*", "**/*.spec.*"],
   llm: {
     apiKey: process.env.OPENAI_API_KEY ?? "",
-    baseURL: process.env.OPENAI_BASE_URL,
+    baseURL: process.env.OPENAI_BASE_URL, // 可选，兼容 DeepSeek 等
     model: "gpt-4o-mini",
     maxTokens: 4096,
     temperature: 0.2,
@@ -81,23 +83,23 @@ export const defaultConfigTemplate = `export default {
       "best-practice",
       "typescript",
     ],
-    language: "zh",
+    language: "zh", // 审核报告语言
     maxFileSizeKB: 100,
     chunkSizeTokens: 6000,
     concurrency: 3,
   },
   output: {
-    format: "terminal",
-    failOn: "error",
+    format: "terminal", // terminal | json | markdown
+    failOn: "error", // CI 退出策略：none | warning | error
   },
   eslint: {
-    enabled: false,
+    enabled: false, // 是否注入 ESLint 结果作为上下文
   },
 };
 `;
 
-export const envExampleTemplate = `# OpenAI-compatible API configuration
+export const envExampleTemplate = `# OpenAI 兼容 API 配置
 OPENAI_API_KEY=your-api-key-here
-# Optional: use DeepSeek or other compatible providers
+# 可选：使用 DeepSeek 或其他兼容服务商
 # OPENAI_BASE_URL=https://api.deepseek.com
 `;

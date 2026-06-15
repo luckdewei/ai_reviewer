@@ -15,24 +15,24 @@ export async function runInit(options: InitOptions = {}): Promise<void> {
 
   const configExists = await fileExists(configPath);
   if (configExists && !options.force) {
-    console.log(chalk.yellow(`Config already exists: ${configPath}`));
-    console.log(chalk.gray("Use --force to overwrite."));
+    console.log(chalk.yellow(`配置文件已存在：${configPath}`));
+    console.log(chalk.gray("使用 --force 可覆盖。"));
     return;
   }
 
   await fs.writeFile(configPath, defaultConfigTemplate, "utf-8");
-  console.log(chalk.green(`Created ${configPath}`));
+  console.log(chalk.green(`已创建 ${configPath}`));
 
   const envExists = await fileExists(envPath);
   if (!envExists || options.force) {
     await fs.writeFile(envPath, envExampleTemplate, "utf-8");
-    console.log(chalk.green(`Created ${envPath}`));
+    console.log(chalk.green(`已创建 ${envPath}`));
   }
 
   console.log();
-  console.log(chalk.cyan("Next steps:"));
-  console.log(`  1. Copy .env.example to .env and set OPENAI_API_KEY`);
-  console.log(`  2. Run: ${chalk.bold("aireview .")} to review your project`);
+  console.log(chalk.cyan("后续步骤："));
+  console.log(`  1. 将 .env.example 复制为 .env，并设置 OPENAI_API_KEY`);
+  console.log(`  2. 运行：${chalk.bold("aireview .")} 开始审核项目`);
 }
 
 async function fileExists(filePath: string): Promise<boolean> {

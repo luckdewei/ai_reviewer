@@ -42,7 +42,7 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
 
   if (!config.llm.apiKey) {
     console.error(
-      chalk.red("Error: API key not configured. Run `aireview init` and set OPENAI_API_KEY."),
+      chalk.red("错误：未配置 API Key。请运行 `aireview init` 并设置 OPENAI_API_KEY。"),
     );
     return 1;
   }
@@ -55,14 +55,14 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
       cwd,
     });
     if (chunks.length === 0) {
-      console.log(chalk.green("No frontend changes to review."));
+      console.log(chalk.green("没有需要审核的前端变更。"));
       return 0;
     }
   } else {
     const targets = options.targets ?? ["."];
     const files = await collectFiles(targets, config, cwd);
     if (files.length === 0) {
-      console.log(chalk.yellow("No frontend files found to review."));
+      console.log(chalk.yellow("未找到可审核的前端文件。"));
       return 0;
     }
     chunks = filesToChunks(files);
@@ -70,8 +70,9 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
 
   chunks = chunkAll(chunks, config);
 
+  const fileCount = new Set(chunks.map((c) => c.file)).size;
   console.log(
-    chalk.cyan(`Reviewing ${chunks.length} chunk(s) across ${new Set(chunks.map((c) => c.file)).size} file(s)...`),
+    chalk.cyan(`正在审核 ${fileCount} 个文件中的 ${chunks.length} 个代码块...`),
   );
 
   const reviewer = new LlmReviewer(config);
@@ -80,16 +81,16 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
   const results = await Promise.all(
     chunks.map((chunk) =>
       limit(async () => {
-        process.stdout.write(chalk.gray(`  Reviewing ${chunk.file}...`));
+        process.stdout.write(chalk.gray(`  正在审核 ${chunk.file}...`));
         let eslintSummary: string | undefined;
         if (config.eslint.enabled) {
           eslintSummary = await getEslintSummaryForFile(chunk.file, cwd);
         }
         const result = await reviewer.reviewChunk(chunk, eslintSummary);
-        process.stdout.write(chalk.gray(" done\n"));
+        process.stdout.write(chalk.gray(" 完成\n"));
         if (result.parseError) {
           console.warn(
-            chalk.yellow(`  Warning: parse error for ${chunk.file}: ${result.parseError}`),
+            chalk.yellow(`  警告：${chunk.file} 响应解析失败：${result.parseError}`),
           );
         }
         return result;
@@ -116,7 +117,7 @@ export async function runReview(options: ReviewOptions = {}): Promise<number> {
 
   if (options.output) {
     await fs.writeFile(path.resolve(cwd, options.output), output, "utf-8");
-    console.log(chalk.green(`Report written to ${options.output}`));
+    console.log(chalk.green(`报告已写入 ${options.output}`));
   } else {
     console.log(output);
   }

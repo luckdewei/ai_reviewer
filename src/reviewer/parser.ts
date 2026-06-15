@@ -86,7 +86,7 @@ export function parseReviewResponse(
     return {
       success: false,
       raw,
-      error: err instanceof Error ? err.message : "Invalid JSON",
+      error: err instanceof Error ? err.message : "JSON 格式无效",
     };
   }
 }

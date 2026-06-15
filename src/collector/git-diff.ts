@@ -88,7 +88,7 @@ function buildDiffContent(hunk: ParsedHunk, contextLines = 5): { content: string
     } else if (line.startsWith(" ")) {
       newLine++;
     } else if (line.startsWith("-")) {
-      // removed line, don't advance new line
+      // 删除行，不递增新文件行号
     }
   }
 
@@ -105,7 +105,7 @@ function buildDiffContent(hunk: ParsedHunk, contextLines = 5): { content: string
   const lastLine = addedLines[addedLines.length - 1].lineNum + contextLines;
 
   const content = [
-    `// Diff hunk (lines ${firstLine}-${lastLine})`,
+    `// Diff 代码块（第 ${firstLine}-${lastLine} 行）`,
     ...hunk.lines.map((l) => l),
   ].join("\n");
 
@@ -125,7 +125,7 @@ export async function collectDiffChunks(
 
   const isRepo = await git.checkIsRepo();
   if (!isRepo) {
-    throw new Error("Not a git repository. Remove --diff/--staged or run inside a git repo.");
+    throw new Error("当前目录不是 Git 仓库。请移除 --diff/--staged 参数，或在 Git 仓库内运行。");
   }
 
   const diffArgs = options.staged
@@ -148,7 +148,7 @@ export async function collectDiffChunks(
     for (const hunk of hunks) {
       const { content, startLine, endLine } = buildDiffContent(hunk);
       if (Buffer.byteLength(content, "utf-8") > maxBytes) {
-        console.warn(`Skipping diff hunk in ${file}: exceeds size limit`);
+        console.warn(`跳过 ${file} 中的 diff 代码块：超过大小限制`);
         continue;
       }
 

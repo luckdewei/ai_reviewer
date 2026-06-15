@@ -6,7 +6,7 @@ import { parseReviewResponse } from "./parser.js";
 import {
   buildSystemPrompt,
   buildUserPrompt,
-  RETRY_JSON_PROMPT,
+  getRetryPrompt,
 } from "./prompts.js";
 
 export interface ChunkReviewResult {
@@ -38,14 +38,15 @@ export class LlmReviewer {
     chunk: CodeChunk,
     eslintSummary?: string,
   ): Promise<ChunkReviewResult> {
+    const lang = this.config.review.language;
     const systemPrompt = buildSystemPrompt(this.config);
-    const userPrompt = buildUserPrompt(chunk, eslintSummary);
+    const userPrompt = buildUserPrompt(chunk, lang, eslintSummary);
 
     let raw = await this.callWithRetry(systemPrompt, userPrompt);
     let parsed = parseReviewResponse(raw, chunk.file);
 
     if (!parsed.success) {
-      raw = await this.callWithRetry(systemPrompt, RETRY_JSON_PROMPT, [
+      raw = await this.callWithRetry(systemPrompt, getRetryPrompt(lang), [
         { role: "user", content: userPrompt },
         { role: "assistant", content: raw },
       ]);
@@ -55,9 +56,9 @@ export class LlmReviewer {
     if (!parsed.success || !parsed.data) {
       return {
         file: chunk.file,
-        summary: "Failed to parse LLM response",
+        summary: lang === "zh" ? "LLM 响应解析失败" : "Failed to parse LLM response",
         issues: [],
-        parseError: parsed.error ?? "Unknown parse error",
+        parseError: parsed.error ?? (lang === "zh" ? "未知解析错误" : "Unknown parse error"),
       };
     }
 
@@ -106,7 +107,7 @@ export class LlmReviewer {
 
         const content = response.choices[0]?.message?.content;
         if (!content) {
-          throw new Error("Empty response from LLM");
+          throw new Error(this.config.review.language === "zh" ? "LLM 返回空响应" : "Empty response from LLM");
         }
         return content;
       } catch (err) {
@@ -119,6 +120,6 @@ export class LlmReviewer {
 
     throw lastError instanceof Error
       ? lastError
-      : new Error("LLM request failed after retries");
+      : new Error(this.config.review.language === "zh" ? "LLM 请求重试后仍失败" : "LLM request failed after retries");
   }
 }

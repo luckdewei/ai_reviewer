@@ -54,7 +54,7 @@ export async function loadConfig(
     });
     const result = await explorer.load(options.configPath);
     if (!result?.config) {
-      throw new Error(`Config file not found or invalid: ${options.configPath}`);
+      throw new Error(`配置文件未找到或无效：${options.configPath}`);
     }
     raw = result.config as Record<string, unknown>;
   } else {
@@ -95,7 +95,7 @@ export async function loadConfig(
     const messages = parsed.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
       .join("\n");
-    throw new Error(`Invalid configuration:\n${messages}`);
+    throw new Error(`配置无效：\n${messages}`);
   }
 
   return parsed.data;

@@ -6,26 +6,26 @@ const program = new Command();
 
 program
   .name("aireview")
-  .description("AI-powered frontend code review CLI")
+  .description("AI 驱动的前端代码审核 CLI")
   .version("0.1.0");
 
 program
   .command("init")
-  .description("Create aireview.config.ts and .env.example")
-  .option("-f, --force", "Overwrite existing files")
+  .description("生成 aireview.config.ts 和 .env.example")
+  .option("-f, --force", "覆盖已存在的文件")
   .action(async (options: { force?: boolean }) => {
     await runInit({ force: options.force });
   });
 
 program
-  .argument("[paths...]", "Files or directories to review")
-  .option("-c, --config <path>", "Path to config file")
-  .option("--diff", "Review unstaged git changes")
-  .option("--staged", "Review staged git changes")
-  .option("-m, --model <model>", "LLM model name")
-  .option("-f, --format <format>", "Output format: terminal, json, markdown")
-  .option("-o, --output <path>", "Write report to file")
-  .option("--fail-on <level>", "Exit with code 1 on issues: none, warning, error")
+  .argument("[paths...]", "要审核的文件或目录")
+  .option("-c, --config <path>", "配置文件路径")
+  .option("--diff", "审核未暂存的 Git 变更")
+  .option("--staged", "审核已暂存的 Git 变更")
+  .option("-m, --model <model>", "LLM 模型名称")
+  .option("-f, --format <format>", "输出格式：terminal、json、markdown")
+  .option("-o, --output <path>", "将报告写入文件")
+  .option("--fail-on <level>", "发现问题时以退出码 1 结束：none、warning、error")
   .action(
     async (
       paths: string[],

@@ -1,72 +1,72 @@
 # aireview
 
-AI-powered frontend code review CLI. Scan your React/Vue/Svelte/TypeScript/CSS code and get structured review feedback via OpenAI-compatible APIs.
+AI 驱动的前端代码审核 CLI。扫描 React/Vue/Svelte/TypeScript/CSS 代码，通过 OpenAI 兼容 API 获取结构化审核反馈。
 
-## Features
+## 功能特性
 
-- Review directories, specific files, or Git changes (`--diff` / `--staged`)
-- OpenAI-compatible API support (GPT, DeepSeek, Qwen, etc.)
-- Structured issues with severity, category, line numbers, and fix suggestions
-- Output formats: terminal, JSON, Markdown
-- CI-friendly `--fail-on` exit codes
-- Configurable via `aireview.config.ts`
+- 审核目录、指定文件或 Git 变更（`--diff` / `--staged`）
+- 支持 OpenAI 兼容 API（GPT、DeepSeek、通义千问等）
+- 结构化问题输出：严重程度、分类、行号、修复建议
+- 多种输出格式：终端、JSON、Markdown
+- CI 友好：`--fail-on` 退出码控制
+- 通过 `aireview.config.ts` 灵活配置
 
-## Installation
+## 安装
 
 ```bash
 npm install
 npm run build
-npm link   # optional: install globally as `aireview`
+npm link   # 可选：全局安装 aireview 命令
 ```
 
-## Quick Start
+## 快速开始
 
 ```bash
-# 1. Generate config files
+# 1. 生成配置文件
 node dist/cli.js init
 
-# 2. Set your API key
+# 2. 设置 API Key
 cp .env.example .env
-# Edit .env and set OPENAI_API_KEY
+# 编辑 .env，填入 OPENAI_API_KEY
 
-# 3. Review your project
+# 3. 审核项目
 node dist/cli.js .
 
-# 4. Review only git changes
+# 4. 仅审核 Git 变更
 node dist/cli.js --diff
 
-# 5. Review staged changes (pre-commit)
+# 5. 审核已暂存变更（适合 pre-commit）
 node dist/cli.js --staged --fail-on error
 ```
 
-## Usage
+## 使用方式
 
 ```bash
-# Review current directory
+# 审核当前目录
 aireview .
 
-# Review specific files
+# 审核指定文件
 aireview src/components/Button.tsx
 
-# Review unstaged git changes
+# 审核未暂存的 Git 变更
 aireview --diff
 
-# Review staged changes
+# 审核已暂存变更
 aireview --staged
 
-# Use a specific model (DeepSeek example)
+# 指定模型（以 DeepSeek 为例）
 aireview . --model deepseek-chat
 
-# Export Markdown report
+# 导出 Markdown 报告
 aireview . --format markdown --output report.md
 
-# CI mode: exit 1 when errors found
+# CI 模式：发现 error 级问题时以退出码 1 结束
 aireview --staged --fail-on error
 ```
 
-## Configuration
+## 配置说明
 
-Copy `aireview.config.example.ts` to `aireview.config.ts` or run `aireview init`.
+将 `aireview.config.example.ts` 复制为 `aireview.config.ts`，或运行 `aireview init`。
 
 ```typescript
 export default {
@@ -74,65 +74,65 @@ export default {
   exclude: ["**/dist/**", "**/node_modules/**"],
   llm: {
     apiKey: process.env.OPENAI_API_KEY,
-    baseURL: process.env.OPENAI_BASE_URL, // e.g. https://api.deepseek.com
+    baseURL: process.env.OPENAI_BASE_URL, // 例如 https://api.deepseek.com
     model: "gpt-4o-mini",
   },
   review: {
-    language: "zh",        // Report language: zh | en
-    chunkSizeTokens: 6000, // Split large files
-    concurrency: 3,        // Parallel LLM requests
+    language: "zh",        // 报告语言：zh | en
+    chunkSizeTokens: 6000, // 大文件分块阈值
+    concurrency: 3,        // 并发 LLM 请求数
   },
   output: {
     format: "terminal",
     failOn: "error",       // none | warning | error
   },
   eslint: {
-    enabled: false,        // Inject ESLint results as context
+    enabled: false,        // 将 ESLint 结果作为上下文注入
   },
 };
 ```
 
-### Environment Variables
+### 环境变量
 
-| Variable | Description |
-|----------|-------------|
-| `OPENAI_API_KEY` | API key for LLM provider |
-| `OPENAI_BASE_URL` | Custom API base URL (DeepSeek, etc.) |
-| `AIREVIEW_API_KEY` | Alternative API key env var |
-| `AIREVIEW_BASE_URL` | Alternative base URL env var |
-| `AIREVIEW_MODEL` | Override default model |
+| 变量 | 说明 |
+|------|------|
+| `OPENAI_API_KEY` | LLM 服务商 API Key |
+| `OPENAI_BASE_URL` | 自定义 API 地址（DeepSeek 等） |
+| `AIREVIEW_API_KEY` | 备用 API Key 环境变量 |
+| `AIREVIEW_BASE_URL` | 备用 API 地址环境变量 |
+| `AIREVIEW_MODEL` | 覆盖默认模型 |
 
-## Review Categories
+## 审核分类
 
-- **accessibility** — semantic HTML, alt text, ARIA, keyboard navigation
-- **performance** — re-renders, virtualization, lazy loading, bundle size
-- **security** — XSS, dangerouslySetInnerHTML, exposed secrets
-- **maintainability** — component design, duplication, naming
-- **best-practice** — hooks rules, side effects, framework patterns
-- **typescript** — any abuse, missing types, unsafe assertions
+- **accessibility** — 语义化 HTML、alt 文本、ARIA、键盘导航
+- **performance** — 重复渲染、虚拟列表、懒加载、bundle 体积
+- **security** — XSS、dangerouslySetInnerHTML、密钥泄露
+- **maintainability** — 组件设计、重复逻辑、命名规范
+- **best-practice** — Hooks 规则、副作用、框架最佳实践
+- **typescript** — any 滥用、类型缺失、不安全断言
 
-## Development
+## 开发
 
 ```bash
-npm run build        # Build CLI
-npm test             # Run tests
-npm run dev          # Watch mode
+npm run build        # 构建 CLI
+npm test             # 运行测试
+npm run dev          # 监听模式
 ```
 
-## Project Structure
+## 项目结构
 
 ```
 src/
-├── cli.ts              # CLI entry
-├── commands/           # init, review commands
-├── config/             # schema, loader
-├── collector/          # file glob, git diff
-├── preprocessor/       # chunker, eslint bridge
-├── reviewer/           # LLM client, prompts, parser
-├── report/             # aggregator, formatters
-└── types/              # shared types
+├── cli.ts              # CLI 入口
+├── commands/           # init、review 命令
+├── config/             # 配置 schema 与加载
+├── collector/          # 文件收集、Git diff 解析
+├── preprocessor/       # 分块、ESLint 桥接
+├── reviewer/           # LLM 客户端、Prompt、解析器
+├── report/             # 聚合与格式化输出
+└── types/              # 共享类型定义
 ```
 
-## License
+## 许可证
 
 MIT
